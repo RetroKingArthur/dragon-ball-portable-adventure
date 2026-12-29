@@ -1,0 +1,7 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {"label": "Build for the Mac", "type": "shell", "command": "cmake --preset mac && cmake --build --preset mac", "problemMatcher": "$gcc", "group": {"kind": "build", "isDefault": true}},
+        {"label": "Build for the PSP", "type": "shell", "command": "cmake --preset psp && cmake --build --preset psp", "problemMatcher": "$gcc", "group": "build"}
+    ]
+}

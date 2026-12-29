@@ -1,0 +1,10 @@
+target_sources(engine PRIVATE
+    Graphics.cpp)
+add_subdirectory(Chip)
+add_subdirectory(Colours)
+add_subdirectory(Display)
+add_subdirectory(Fades)
+add_subdirectory(Frame)
+add_subdirectory(Overlays)
+add_subdirectory(Pictures)
+add_subdirectory(Sprites)

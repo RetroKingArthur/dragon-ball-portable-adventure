@@ -1,0 +1,3 @@
+{
+    "recommendations": ["llvm-vs-code-extensions.vscode-clangd", "llvm-vs-code-extensions.lldb-dap", "ms-vscode.cmake-tools", "ms-python.python", "tamasfe.even-better-toml"]
+}

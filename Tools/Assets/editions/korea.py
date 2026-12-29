@@ -1,0 +1,26 @@
+"""The Korean version: the Japanese one with other words and more letters."""
+import letters
+from editions.edition import FIRST_NEW_ANIMATION, Animations, Edition
+from editions.japan import NUMBERS, PICTURES, VARIANTS, pause
+
+# From this address of the USA version on: how much further things lie
+_SHIFTS = (
+    (0x0811855C, -0x11AC), (0x08756178, 0x28D74), (0x0882186C, 0x2A280), (0x0882323C, 0x29B98),
+    (0x08823448, 0x29B90), (0x08A40334, 0x29BD0), (0x08A40788, 0x29C10), (0x08A40844, 0x29C10),
+    (0x08A40E24, 0x29BF0), (0x08A4DC6C, 0x29C80), (0x08A63788, 0x4FC00), (0x08A638F0, 0x4FBF0),
+    (0x08A63B2C, 0x4FCE8), (0x08A63B6C, 0x4FCC0), (0x08A63C70, 0x4FE30), (0x08A63F04, 0x4FE20),
+    (0x08A63F54, 0x4FE0C), (0x08A63FAC, 0x4FE0E), (0x08A641CC, 0x4FE0C), (0x08A644E8, 0x4FDF8),
+    (0x08A6481C, 0x4FDE4), (0x08A65028, 0x4FDEC), (0x08A6517C, 0x4FDD8), (0x08A652CD, 0x4FDC8),
+    (0x08A659CC, 0x4FD98), (0x08A65E44, 0x4FDA0), (0x08A65FBC, 0x4FD8C), (0x08D2BD24, 0x5DD58),
+    (0x08D2BF74, 0x5DD20), (0x08D2C140, 0x5DC64), (0x08D2C240, 0x5DB90), (0x08D38480, 0x5DB72),
+    (0x08D38548, 0x5DB56), (0x08D391A4, 0x5DB58),
+)
+_MORE_LETTERS = range(FIRST_NEW_ANIMATION + 212, FIRST_NEW_ANIMATION + 215)
+
+KOREA = Edition(
+    "Korea", "642d6d5ed9d1c9dcacd59b2f11c07cf54b9cd0e7", ("ko",), _SHIFTS,
+    animations=lambda language: Animations([*NUMBERS, *_MORE_LETTERS], VARIANTS),
+    changes={"ANIMATION_COUNT": len(NUMBERS) + len(_MORE_LETTERS), "LOGO_COUNT": 1, "PICTURE_NAMES": PICTURES, "TEXT_LANGUAGE": 0, "LETTER_FORM": "HBBB", "NEW_GAME_WORD": (200, 4),
+             "LETTER_NAMES": letters.KOREAN}
+    | pause((0x08D89D16, 0x08D89CD6, 0x08D89CF6), (0x08D89D8A, 0x08D89D26, 0x08D89D58)),
+)

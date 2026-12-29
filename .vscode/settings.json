@@ -1,0 +1,16 @@
+{
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": true,
+    "cmake.copyCompileCommands": "",
+    "clangd.arguments": ["--query-driver=**/psp-g++,**/psp-gcc", "--header-insertion=never", "--background-index", "-j=4"],
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "[cpp]": {"editor.formatOnSave": false},
+    "files.associations": {"*.hpp": "cpp"},
+    "files.exclude": {"**/__pycache__": true, "**/.DS_Store": true},
+    "files.watcherExclude": {"build/**": true, "data/**": true},
+    "search.exclude": {"build": true, "data": true, "ThirdParty": true},
+    "python.analysis.extraPaths": ["Tools/Assets"],
+    "python.analysis.exclude": ["build", "data"],
+    "git.detectWorktrees": false,
+    "git.repositoryScanMaxDepth": 0
+}

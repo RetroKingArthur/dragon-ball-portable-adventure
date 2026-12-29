@@ -1,0 +1,19 @@
+# VS Code and other editors read the code as the Mac builds it (build/mac) ...
+CompileFlags:
+  CompilationDatabase: build/mac
+---
+# ... and what only the PSP builds with the commands of the PSP (build/psp)
+If:
+  PathMatch: (src/Platform/PSP/.*|src/Backends/Renderer/PSPGU/.*|src/Backends/Input/PSPCtrl/.*|src/Backends/Audio/PSPMediaEngine/.*|ThirdParty/.*)
+CompileFlags:
+  CompilationDatabase: build/psp
+  Remove: [-G0]
+# The editor takes the PSP for a Mac otherwise, so what only that makes wrong is not shown
+Diagnostics:
+  Suppress: [attribute_section_invalid_for_target, -Wasm-operand-widths, -Wshorten-64-to-32, asm_invalid_input_constraint, asm_unknown_register_name, bad_reinterpret_cast_small_int]
+---
+# Code of others
+If:
+  PathMatch: ThirdParty/.*
+Diagnostics:
+  Suppress: ['*']

@@ -1,0 +1,35 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": {"major": 3, "minor": 28, "patch": 0},
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"}
+        },
+        {"name": "mac", "displayName": "Mac", "inherits": "base"},
+        {
+            "name": "psp",
+            "displayName": "PSP",
+            "inherits": "base",
+            "environment": {"PSPDEV": "$env{HOME}/pspdev", "PATH": "$env{HOME}/pspdev/bin:$penv{PATH}"},
+            "toolchainFile": "$env{PSPDEV}/psp/share/pspdev.cmake"
+        },
+        {"name": "linux", "displayName": "Linux", "inherits": "base"},
+        {
+            "name": "windows",
+            "displayName": "Windows, built on another system with MinGW",
+            "inherits": "base",
+            "toolchainFile": "${sourceDir}/src/Platform/Desktop/MinGW.cmake",
+            "cacheVariables": {"FETCHCONTENT_TRY_FIND_PACKAGE_MODE": "NEVER"}
+        }
+    ],
+    "buildPresets": [
+        {"name": "mac", "displayName": "Mac", "configurePreset": "mac"},
+        {"name": "psp", "displayName": "PSP", "configurePreset": "psp"},
+        {"name": "linux", "displayName": "Linux", "configurePreset": "linux"},
+        {"name": "windows", "displayName": "Windows", "configurePreset": "windows"}
+    ]
+}

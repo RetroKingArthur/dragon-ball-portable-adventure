@@ -1,0 +1,142 @@
+# Builds everything that can be downloaded: the setup with the game in it for Windows, macOS and Linux, and the game for the PSP.
+# Runs for every change of main and every pull request, by hand (`gh workflow run build`) and for release.yml.
+# Nothing of the original game is here, so no dragonball.data can be made or tried.
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [Website/**]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  PSPDEV_URL: https://github.com/pspdev/pspdev/releases/download/v20261203/pspdev-ubuntu-latest-x86_64.tar.gz
+  PSPDEV_SHA256: 31a0ce300f9d8551fb0687a6272459216015dbdfabc2ecbfddb1ac4ce1e7d6b0
+
+jobs:
+  computer:
+    needs: psp  # its game is a part of the setup
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, name: windows, ending: exe, program: advanced-adventure-setup.exe}
+          - {os: macos-latest, name: macos, ending: dmg, program: Advanced Adventure Setup.app/Contents/MacOS/setup}
+          - {os: ubuntu-24.04, name: linux, ending: tar.gz, program: advanced-adventure-setup}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: |
+          pip install pyinstaller "setuptools<81" ninja
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q
+            sudo apt-get install -qy libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+              libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libgles-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: part-psp
+          path: build/release
+      - name: Game and setup, which installs, starts, updates and removes the game in a folder of its own
+        run: python Tools/Setup/build.py
+      - name: The disk opens
+        if: matrix.name == 'macos'
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disk" build/setup/advanced-adventure-macos.dmg
+          ls -la "$RUNNER_TEMP/disk"
+          codesign --verify --deep "$RUNNER_TEMP/disk/Advanced Adventure Setup.app"
+          "$RUNNER_TEMP/disk/Advanced Adventure Setup.app/Contents/MacOS/setup" --selftest
+          hdiutil detach "$RUNNER_TEMP/disk"
+      - name: Nothing of the original is in it
+        run: |
+          python -m PyInstaller.utils.cliutils.archive_viewer --list --brief --recursive "build/setup/program/$PROGRAM" > inside.txt 2>&1 || true
+          tar tzf build/release/game.tar.gz >> inside.txt
+          if grep -Ei '\.gba|dragonball\.data|extracted/' inside.txt; then echo "::error::this must not be in a download"; exit 1; fi
+        env:
+          PROGRAM: ${{ matrix.program }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.name }}
+          path: build/setup/advanced-adventure-${{ matrix.name }}.${{ matrix.ending }}
+          retention-days: 1
+          if-no-files-found: error
+
+  psp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: PSPSDK
+        run: |
+          sudo apt-get install -qy ninja-build
+          curl -fsSL --retry 3 -o pspdev.tar.gz "$PSPDEV_URL"
+          echo "$PSPDEV_SHA256  pspdev.tar.gz" | sha256sum --check
+          mkdir -p "$HOME/sdk" && tar xzf pspdev.tar.gz -C "$HOME/sdk"
+          folder=$(dirname "$(dirname "$(find "$HOME/sdk" -path '*/bin/psp-gcc' | head -1)")")
+          echo "PSPDEV=$folder" >> "$GITHUB_ENV"
+          echo "$folder/bin" >> "$GITHUB_PATH"
+      - name: Game
+        run: python3 Tools/Release/build.py --for psp
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-psp
+          path: build/release/advanced-adventure-psp.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  together:
+    needs: [computer, psp]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: parts
+      - name: All four are there, and nothing of the original
+        run: |
+          mkdir downloads
+          find parts -type f -exec mv {} downloads/ \;
+          cd downloads
+          ls advanced-adventure-{windows.exe,macos.dmg,linux.tar.gz,psp.zip}
+          for file in *.zip; do unzip -l "$file"; done > ../inside.txt
+          for file in *.tar.gz; do tar tzf "$file"; done >> ../inside.txt
+          if grep -Ei '\.gba|dragonball\.data|extracted/' ../inside.txt; then echo "::error::this must not be in a download"; exit 1; fi
+          # atracdenc in the setup is under the LGPL: its source has to be where the program is
+          for source in atracdenc/archive/cb170709f836cb43dc0312455188c791159d81dc libgha/archive/00a95243254cfb1e43b05888ebc68e9aa401507a; do
+            curl -fsSL --retry 3 -o "source-${source%%/*}.tar.gz" "https://github.com/dcherednik/$source.tar.gz"
+          done
+          # The setup for Windows is a single file, so its licences lie beside it
+          mkdir ../licences
+          tar xzf advanced-adventure-linux.tar.gz -C ../licences
+          for file in ../licences/*/LICENSE*.txt; do echo "===== $(basename "$file")"; cat "$file"; echo; done > LICENSES.txt
+          sha256sum -- * | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: downloads
+          path: downloads/
+          retention-days: 14
+          if-no-files-found: error
+
+  # The one check that the protection of main asks for (.github/protect-main.sh). It also runs when something failed: a job that is left out would count as passed
+  build:
+    needs: [computer, psp, together]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ join(needs.*.result, ' ') }}" = "success success success"

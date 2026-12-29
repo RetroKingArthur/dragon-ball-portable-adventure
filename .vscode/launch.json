@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Dragon Ball (Mac)",
+            "type": "lldb-dap",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/mac/dragonball",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Build for the Mac"
+        }
+    ]
+}

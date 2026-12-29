@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Adventure for Mac, Windows, Linux and PSP</title>
+<meta name="description" content="A fan-made version of Dragon Ball: Advanced Adventure that runs directly on Mac, Windows, Linux and PSP. You need your own copy of the game.">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f3f6ee; --card: #ffffff; --ink: #18243a; --quiet: #51607a; --line: #ccd6cf;
+  --act: #c23a17; --act-ink: #ffffff; --mark: #1c6f66;
+  --wide: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --text: "Avenir Next", "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --edge: max(1.25rem, calc((100vw - 64rem) / 2));
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #10182a; --card: #18233a; --ink: #edf1e6; --quiet: #a5b2c8; --line: #2e3d59; --act: #f0713f; --act-ink: #1a0d08; --mark: #74cbbd; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1.0625rem/1.6 var(--text); }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+h1, h2 { font-family: var(--wide); font-weight: 800; line-height: 1; text-wrap: balance; }
+a { color: var(--act); }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+
+.scene { position: relative; height: clamp(17rem, 44vw, 29rem); overflow: hidden; }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.intro { padding: 2.5rem var(--edge) 0; display: grid; gap: 1.5rem 4rem; grid-template-columns: 5fr 3fr; align-items: end; }
+h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); letter-spacing: -.015em; }
+.intro p { color: var(--quiet); max-width: 36ch; }
+.start { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.start .get { padding: .9rem 1.75rem; font-size: 1.2rem; }
+.start a:not(.get) { font-weight: 600; }
+.start .coffee, .coffee img { display: block; }
+.start .coffee { margin-left: auto; }
+
+section { padding: 5rem var(--edge) 0; }
+h2 { font-size: clamp(1.9rem, 4vw, 2.75rem); margin-bottom: 1.5rem; }
+
+.systems { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.systems button { font: 600 1rem var(--text); color: var(--ink); background: none; border: 2px solid var(--line); border-radius: 4px; padding: .55rem 1.1rem; cursor: pointer; }
+.systems button:hover { border-color: var(--mark); }
+.systems button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+
+.panel { background: var(--card); border: 2px solid var(--line); border-radius: 6px; display: grid; grid-template-columns: 2fr 3fr; }
+.panel > * { padding: 2rem; min-width: 0; }
+.files { border-right: 2px solid var(--line); display: grid; gap: 1.5rem; align-content: start; }
+.files h3 { font-size: 1.0625rem; }
+.files p { color: var(--quiet); font-size: .95rem; margin-bottom: .75rem; }
+.get { display: block; padding: .75rem 1rem; border-radius: 4px; background: var(--act); color: var(--act-ink); font-weight: 700; text-decoration: none; text-align: center; }
+.files .get + .get { margin-top: .5rem; }
+.get:hover { filter: brightness(1.08); }
+.get:not([href]) { background: none; color: var(--quiet); box-shadow: inset 0 0 0 2px var(--line); font-weight: 600; }
+
+.steps { list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 0 0 1.5rem 3.25rem; }
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; display: grid; place-items: center; background: var(--mark); color: var(--card); font: 800 1.2rem/1 var(--wide); }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: calc(1rem - 2px); top: 2.4rem; bottom: .4rem; border-left: 4px dotted var(--line); }
+.steps strong { display: block; }
+.steps:focus-visible { outline-offset: -3px; }
+.steps span { color: var(--quiet); }
+code { font: .92em ui-monospace, "SF Mono", Consolas, monospace; overflow-wrap: anywhere; }
+
+.better { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 4rem; }
+.better div { border-top: 2px solid var(--line); padding: 1.1rem 0 1.5rem; }
+.better dt { font-weight: 700; }
+.better dd { color: var(--quiet); max-width: 46ch; }
+
+.table { overflow-x: auto; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+th, td { text-align: left; padding: .7rem 1.5rem .7rem 0; border-top: 2px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; color: var(--quiet); font-weight: 600; }
+.after { color: var(--quiet); max-width: 62ch; margin-top: 1.25rem; }
+
+details { border-top: 2px solid var(--line); max-width: 46rem; }
+details:last-of-type { border-bottom: 2px solid var(--line); }
+summary { cursor: pointer; font-weight: 700; padding: 1rem 0; }
+details p { color: var(--quiet); padding: 0 0 1.25rem; max-width: 62ch; }
+
+footer { margin-top: 5rem; padding: 2rem var(--edge) 3rem; border-top: 2px solid var(--line); color: var(--quiet); font-size: .9rem; }
+footer p { max-width: 70ch; }
+
+@media (max-width: 46rem) {
+  .panel > .steps { padding: 1.35rem; }
+  .start .coffee { margin-left: 0; }
+  .intro, .panel, .better { grid-template-columns: 1fr; }
+  .files { border-right: 0; border-bottom: 2px solid var(--line); }
+  .panel > * { padding: 1.35rem; }
+  section { padding-top: 3.5rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="scene"><canvas id="scene" aria-hidden="true"></canvas></div>
+  <div class="intro">
+    <h1>Advanced Adventure, without the handheld</h1>
+    <p>A fan-made version of <i>Dragon Ball: Advanced Adventure</i> that runs directly on your computer or PSP, with no emulator. You bring your own copy of the game.</p>
+    <div class="start">
+      <a class="get" id="first"></a>
+      <a href="#download">How to install it</a>
+      <a class="coffee" href="https://buymeacoffee.com/retrokingarthur"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="44"></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="download">
+    <h2 id="heading">Install it</h2>
+    <div class="systems" role="tablist" aria-label="Your system"></div>
+    <div class="panel" role="tabpanel" id="panel" tabindex="0">
+      <div class="files">
+        <div>
+          <h3>The setup</h3>
+          <p id="needs"></p>
+          <div id="setups"></div>
+        </div>
+      </div>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>What is different</h2>
+    <dl class="better">
+      <div><dt>Fits your screen</dt><dd>Full screen or window, sharp pixels, an LCD filter and a soft glow around the picture if you like it.</dd></div>
+      <div><dt>Your controller, your buttons</dt><dd>Keyboard and controllers work side by side, and every button can be changed.</dd></div>
+      <div><dt>Fights over the network</dt><dd>Two players, each on their own machine, at home or over the internet. A PSP can fight a computer.</dd></div>
+      <div><dt>Old mistakes mended</dt><dd>Falling out of the top of a level, characters that were taken away again, and more than thirty others.</dd></div>
+    </dl>
+  </section>
+
+  <section id="play">
+    <h2>Play</h2>
+    <div class="table" tabindex="0" role="region" aria-label="The buttons">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Keyboard</th><th scope="col">Controller (Xbox names)</th><th scope="col">PSP</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Move</th><td>Arrows</td><td>Left stick or directional pad</td><td>Directional buttons or stick</td></tr>
+          <tr><th scope="row">Jump</th><td>X</td><td>A</td><td>Cross</td></tr>
+          <tr><th scope="row">Attack</th><td>Z</td><td>X or B</td><td>Square or circle</td></tr>
+          <tr><th scope="row">Guard</th><td>A</td><td>LB</td><td>L</td></tr>
+          <tr><th scope="row">Charge</th><td>S</td><td>RB</td><td>R</td></tr>
+          <tr><th scope="row">Status</th><td>Backspace</td><td>View</td><td>SELECT</td></tr>
+          <tr><th scope="row">Pause</th><td>Enter</td><td>Menu</td><td>START</td></tr>
+          <tr><th scope="row">Confirm and back in menus</th><td>X, and Z or Escape</td><td>A and B</td><td>Cross and circle</td></tr>
+          <tr><th scope="row">Full screen</th><td>F11 or Alt+Enter</td><td></td><td></td></tr>
+          <tr><th scope="row">Picture size in full screen</th><td>F10</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after">Every button can be changed under OPTION in the main menu, and so can language, voices, music and picture. The game saves by itself and goes on at the part of the level where you left it.</p>
+  </section>
+
+  <section id="two-players">
+    <h2>Two players</h2>
+    <dl class="better">
+      <div><dt>Begin</dt><dd>Choose LINK MODE in the main menu. One player opens a game, the other one joins it, both in the same of these three ways.</dd></div>
+      <div><dt>Same network</dt><dd>Both at the same router: open games appear in a list. A Mac asks whether the game may find devices in your network; allow it.</dd></div>
+      <div><dt>IP address</dt><dd>For playing over the internet. The host sees the address, the other player enters it. The host’s router has to let UDP port 28519 through; the game asks it to.</dd></div>
+      <div><dt>Ad hoc</dt><dd>Two PSPs beside each other, without a router.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <details><summary>Is the game included?</summary><p>No. Nothing here contains pictures, music, texts or levels of the original. The setup reads them from your own copy, on your own computer, and sends nothing anywhere.</p></details>
+    <details><summary>Which copy do I need?</summary><p>An unchanged ROM of the USA, Europe, Japan or Korea version. One is enough; with several, the game has the languages, voices and music of all of them, and you choose each under OPTION. The setup says at once whether yours is right, and it never changes it.</p></details>
+    <details><summary>Why does my computer warn me at the first start?</summary><p>The setup is not signed with a paid developer certificate. On a Mac, try to open it once, then allow it under System Settings, Privacy &amp; Security. On Windows, choose “More info”, then “Run anyway”.</p></details>
+    <details><summary>How do I add a language later?</summary><p>Open the setup again and add all the versions of the ROM you want to have. Your saved games stay.</p></details>
+    <details><summary>Where are my saved games?</summary><p>In a folder of their own, so they stay when you update or remove the game. Mac: <code>~/Library/Application Support/Advanced Adventure</code>. Windows: <code>%APPDATA%\Advanced Adventure</code>. Linux: <code>~/.local/share/Advanced Adventure</code>. On a PSP they are with those of all games. The file <code>settings.toml</code> holds all settings.</p></details>
+    <details><summary>Can I use another port, or change my name for the network?</summary><p>Yes: set <code>port</code> and <code>name</code> under <code>[network]</code> in <code>settings.toml</code>. The other player then enters the port behind the address, as in <code>203.0.113.7:30000</code>.</p></details>
+    <details><summary>What does the PSP need?</summary><p>Custom firmware such as ARK or PRO, and a computer for the setup.</p></details>
+  </section>
+</main>
+
+<footer><p>The code, and how to build it: <a href="https://github.com/RetroKingArthur/dragon-ball-portable-adventure">github.com/RetroKingArthur/dragon-ball-portable-adventure</a></p><p>This is an unofficial project by a fan. It is not made, supported or approved by the owners of Dragon Ball or the makers of the original game. All names belong to their owners.</p></footer>
+
+<script>
+// GitHub itself knows which version is the newest: nothing has to be changed here for a release. While there is none, the buttons say so.
+const PROJECT = "RetroKingArthur/dragon-ball-portable-adventure";
+const FILES = `https://github.com/${PROJECT}/releases/latest/download/`;
+let released = null;  // null: not known yet, or GitHub could not be asked
+let version = "";
+let sizes = {};
+
+const SYSTEMS = {
+  mac: { name: "Mac", file: "advanced-adventure-macos.dmg", needs: "For Macs with an Apple chip, macOS 13 or newer.", open: "Open the download, then the program in it. The first time, macOS asks you to allow it.", start: "The game is in <code>Applications</code>." },
+  windows: { name: "Windows", file: "advanced-adventure-windows.exe", needs: "For 64-bit Windows.", open: "The first time, Windows asks you to allow it.", start: "The game is on your desktop and in the start menu." },
+  linux: { name: "Linux", file: "advanced-adventure-linux.tar.gz", needs: "For 64-bit PCs.", open: "Unpack the download and open <code>advanced-adventure-setup</code>.", start: "The game is on your desktop and in the menu of your programs." },
+  psp: { name: "PSP", file: "advanced-adventure-psp.zip", needs: "For a PSP with custom firmware.", start: "On the PSP: Game, Memory Stick. The game’s place there now has its own picture and music, from your ROM." },
+};
+const COMPUTERS = [SYSTEMS.mac, SYSTEMS.windows, SYSTEMS.linux];
+const $ = id => document.getElementById(id);
+
+function link(element, text, file) {
+  element.textContent = released === false ? text + ": not released yet" : text + (sizes[file] ? ` (${sizes[file]})` : "");
+  if (released === false) element.removeAttribute("href"); else element.href = FILES + file;
+}
+
+function steps(key, system) {
+  const rom = ["Add your ROM", "USA, Europe, Japan or Korea: one is enough, several bring more languages, voices and music. You see at once whether it fits."];
+  if (key === "psp") return [
+    ["Connect the PSP", "On the PSP: Settings, USB Connection. Or put its memory stick into the computer."],
+    ["Open the setup on your computer", "Take the one for the computer you use: the game for the PSP is in it."],
+    rom,
+    ["Choose “A PSP”, then “Install”", "The setup mostly finds the stick by itself. It takes about a minute."],
+    ["Play", system.start],
+  ];
+  return [
+    ["Open the setup", system.open],
+    rom,
+    ["Press “Install”", "It takes about a minute and puts everything in its place."],
+    ["Play", system.start],
+    ["Update or uninstall", "Open the setup again: it offers both. Your saved games stay, unless you want them to go too."],
+  ];
+}
+
+let chosen = "mac";
+
+function choose(key, focus) {
+  chosen = key;
+  const system = SYSTEMS[key];
+  for (const tab of document.querySelectorAll("[role=tab]")) {
+    const on = tab.dataset.key === key;
+    tab.setAttribute("aria-selected", on);
+    tab.tabIndex = on ? 0 : -1;
+    if (on) { $("panel").setAttribute("aria-labelledby", tab.id); if (focus) tab.focus(); }
+  }
+  $("needs").textContent = system.needs;
+  $("heading").textContent = version ? `Install version ${version}` : "Install it";
+  $("first").textContent = released === false ? "Not released yet" : `Download ${version} for ${system.name}`.replace("  ", " ");
+  if (released === false) $("first").removeAttribute("href"); else $("first").href = FILES + system.file;
+  if (key === "psp" && released !== false) {  // the game is in the setup of each computer
+    $("first").textContent = "Choose the setup for your computer";
+    $("first").href = "#download";
+  }
+  $("setups").replaceChildren(...(key === "psp" ? COMPUTERS : [system]).map(({ name, file }) => {
+    const a = document.createElement("a");
+    a.className = "get";
+    link(a, "Setup for " + name, file);
+    return a;
+  }));
+  $("steps").innerHTML = steps(key, system).map(([what, how]) => `<li><strong>${what}</strong><span>${how}</span></li>`).join("");
+}
+
+const keys = Object.keys(SYSTEMS);
+document.querySelector(".systems").append(...keys.map((key, i) => {
+  const tab = document.createElement("button");
+  Object.assign(tab, { type: "button", id: "tab-" + key, textContent: SYSTEMS[key].name, onclick: () => choose(key) });
+  tab.dataset.key = key;
+  tab.setAttribute("role", "tab");
+  tab.setAttribute("aria-controls", "panel");
+  tab.onkeydown = e => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (by) choose(keys[(i + by + keys.length) % keys.length], true);
+  };
+  return tab;
+}));
+// What the newest release is called and how large its files are
+async function ask() {
+  try {
+    const answer = await fetch(`https://api.github.com/repos/${PROJECT}/releases/latest`);
+    if (answer.status === 404) released = false;
+    if (!answer.ok) return;
+    const release = await answer.json();
+    released = true;
+    version = release.tag_name;
+    sizes = Object.fromEntries(release.assets.map(file => [file.name, (file.size / 1e6).toFixed(1) + " MB"]));
+  } catch { /* the addresses are right without an answer too */ } finally { choose(chosen); }
+}
+choose(/Win/.test(navigator.userAgent) ? "windows" : /Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? "linux" : "mac");
+ask();
+
+// The picture above: steep mountains and clouds, drawn here in large pixels. By night when the system is dark.
+const canvas = $("scene"), draw = canvas.getContext("2d");
+const dark = matchMedia("(prefers-color-scheme: dark)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const DAY = { sky: ["#58b4d9", "#7cc7e0", "#a5d9e2", "#cfe8dd", "#f3f6ee"], sun: "#fff3c4", far: "#8fc3c4", middle: "#4f9a94", near: "#1f6b5e", top: ["#a9d4cd", "#7dbb8f", "#59a04f"], cloud: "#ffffff", shade: "#d9ecec", ground: "#14483f" };
+const NIGHT = { sky: ["#10182a", "#16223c", "#1e3050", "#2a4164", "#3a5575"], sun: "#f4ecd0", far: "#2f4a69", middle: "#223a57", near: "#172a43", top: ["#456586", "#35587a", "#2c5560"], cloud: "#5d7899", shade: "#48627f", ground: "#0c1322" };
+
+function noise(n) { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }
+
+// Pillars of rock with round heads, wider towards the foot
+function ridge(colour, top, base, seed, gap, tall, shift, width, height) {
+  const first = Math.floor(shift / gap) - 1;
+  for (let i = first; i * gap - shift < width + gap; ++i) {
+    const high = Math.round(tall * (.45 + .55 * noise(i + seed))), half = Math.round(gap * (.2 + .2 * noise(i * 3 + seed)));
+    const middle = Math.round(i * gap - shift + gap * .5 * noise(i * 7 + seed));
+    for (let y = 0; y < high; ++y) {
+      const round = Math.min(1, Math.sqrt((y + 1) / (half * 1.1)));
+      const w = Math.round(half * round + y * .1 + 1.5 * noise(Math.floor(y / 4) + i * 13 + seed));
+      const at = height - base - high + y;
+      draw.fillStyle = colour; draw.fillRect(middle - w, at, w * 2, 1);
+      // Green on the head, hanging down in tufts
+      draw.fillStyle = top;
+      for (let x = 0; x < w * 2; x += 2)
+        if (y < half * .3 + half * .55 * noise(Math.floor(x / 4) + i * 17 + seed) * (1 - x / (w * 2.6))) draw.fillRect(middle - w + x, at, 2, 1);
+    }
+  }
+  draw.fillStyle = colour; draw.fillRect(0, height - base, width, base);
+}
+
+function cloud(x, y, size, look) {
+  const puffs = [[0, 0, 1], [-1.1, .3, .7], [1.1, .25, .75], [-2, .55, .42], [2.1, .55, .45]];
+  for (const [colour, down] of [[look.shade, 1], [look.cloud, 0]]) {
+    draw.fillStyle = colour;
+    for (const [px, py, r] of puffs) {
+      const radius = r * size;
+      for (let row = -Math.floor(radius); row <= radius * .45; ++row) {
+        const w = Math.floor(Math.sqrt(radius * radius - row * row));
+        draw.fillRect(Math.round(x + px * size - w), Math.round(y + py * size + row + down), w * 2, 1);
+      }
+    }
+  }
+}
+
+function paint(time) {
+  const box = canvas.getBoundingClientRect(), pixel = Math.max(2, Math.round(box.height / 118));
+  const width = Math.ceil(box.width / pixel), height = Math.ceil(box.height / pixel);
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const look = dark.matches ? NIGHT : DAY, t = time / 1000;
+  look.sky.forEach((colour, i) => { draw.fillStyle = colour; draw.fillRect(0, Math.round(height * i * .17), width, height); });
+  if (dark.matches) for (let i = 0; i < 60; ++i) { draw.fillStyle = i % 3 ? look.shade : look.sun; draw.fillRect(Math.floor(noise(i) * width), Math.floor(noise(i + 99) * height * .5), 1, 1); }
+  draw.fillStyle = look.sun;
+  for (let row = -11; row <= 11; ++row) { const w = Math.round(Math.sqrt(11.4 ** 2 - row * row)); draw.fillRect(Math.round(width * .74) - w, Math.round(height * .24) + row, w * 2, 1); }
+  const drift = (i, speed) => ((noise(i * 5) * (width + 120) + t * speed) % (width + 120)) - 60;
+  for (let i = 0; i < 4; ++i) cloud(drift(i, 1.2), height * (.14 + .09 * i), 5 + 2 * noise(i), look);
+  ridge(look.far, look.top[0], 14, 3, 38, height * .56, t * .8, width, height);
+  for (let i = 4; i < 7; ++i) cloud(drift(i, 2.5), height * (.5 + .05 * (i - 4)), 8, look);
+  ridge(look.middle, look.top[1], 9, 21, 58, height * .52, t * 1.8, width, height);
+  for (let i = 7; i < 10; ++i) cloud(drift(i, 5), height * (.76 + .03 * (i - 7)), 10, look);
+  ridge(look.near, look.top[2], 5, 47, 90, height * .36, t * 4, width, height);
+  draw.fillStyle = look.ground; draw.fillRect(0, height - 3, width, 3);
+}
+
+let last = -1e9;
+function run(time) {
+  if (time - last > 60) { last = time; paint(time); }
+  if (!calm.matches) requestAnimationFrame(run);
+}
+requestAnimationFrame(run);
+for (const change of [dark, calm]) change.addEventListener("change", () => requestAnimationFrame(run));
+addEventListener("resize", () => { if (calm.matches) paint(0); });
+</script>
+</body>
+</html>

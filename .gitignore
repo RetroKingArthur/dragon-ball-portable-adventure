@@ -1,0 +1,10 @@
+# From your own copy of the game: never commit these
+*.gba
+*.sav
+*.bin
+/data/
+
+/build/
+.tracker/
+__pycache__/
+.DS_Store
