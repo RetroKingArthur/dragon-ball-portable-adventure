@@ -6,7 +6,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(SPECPATH))
 MADE = os.path.join(ROOT, "build", "setup")
 MAC = sys.platform == "darwin"
-PROGRAMS = [os.path.join(MADE, "cmake", "Tools", "Package", name + (".exe" if sys.platform == "win32" else "")) for name in ("package", "atracdenc")]
+SYSTEM = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
+PROGRAMS = [os.path.join(ROOT, "build", "release", SYSTEM, "game", "Tools", "Package", name + (".exe" if sys.platform == "win32" else "")) for name in ("package", "atracdenc")]
 ICON = os.path.join(MADE, "icon", "setup")
 
 with open(os.path.join(ROOT, "Tools", "Release", "version.txt")) as file:

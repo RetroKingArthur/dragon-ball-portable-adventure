@@ -10,7 +10,7 @@ ROOT = pathlib.Path(sys._MEIPASS) if FROZEN else pathlib.Path(__file__).resolve(
 ENDING = ".exe" if sys.platform == "win32" else ""
 PACKER = f"package{ENDING}"
 ENCODER = f"atracdenc{ENDING}"
-PRESET = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
+BUILDS = {"win32": ("windows", "release/windows/game"), "darwin": ("mac", "release/macos/game")}.get(sys.platform, ("linux", "release/linux/game"))
 
 
 def converter():
@@ -22,7 +22,7 @@ def converter():
 
 
 def _program(name):
-    places = [ROOT] if FROZEN else [ROOT / "build" / name / "Tools/Package" for name in (PRESET, "setup/cmake")]
+    places = [ROOT] if FROZEN else [ROOT / "build" / build / "Tools/Package" for build in BUILDS]
     for place in places:
         if (place / name).is_file():
             return place / name

@@ -4,6 +4,7 @@
     python3 Tools/Release/build.py                    for the system that it runs on
     python3 Tools/Release/build.py --for windows      for Windows, also from a Mac or Linux computer with MinGW
     python3 Tools/Release/build.py --for psp          for the PSP, with the PSPSDK in PSPDEV
+    python3 Tools/Release/build.py --with-tools       also the programs that the setup makes the data with
 """
 import argparse
 import os
@@ -25,6 +26,7 @@ OUT = ROOT / "build/release"
 FOLDER = "Advanced Adventure"
 APP = "Advanced Adventure.app"
 OLDEST_MAC = "13.0"
+TOOLS = ["package", "atracdenc"]
 VERSION = (HERE / "version.txt").read_text().strip()
 
 
@@ -44,12 +46,12 @@ def cmake(system, source, folder, *options):
     run("cmake", "-G", "Ninja", "-S", source, "-B", folder, "-DCMAKE_BUILD_TYPE=Release", *options_for(system), *options)
 
 
-def build_game(system, work, jobs):
+def build_game(system, work, jobs, tools):
     options = ["-DWARNINGS_STOP=OFF", "-DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER"]  # SDL becomes a part of the program, so that nothing has to lie beside it
     if system == "windows":
         options.append(f"-DPROGRAM_ICON={(work / 'icon/game.ico').as_posix()}")
     cmake(system, ROOT, work / "game", *options)
-    run("cmake", "--build", work / "game", "--target", "dragonball", "--parallel", jobs)
+    run("cmake", "--build", work / "game", "--target", "dragonball", *tools, "--parallel", jobs)
 
 
 def make_app(work):
@@ -99,10 +101,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--for", dest="system", choices=sorted({SYSTEM, "windows", "psp"}), default=SYSTEM)
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
+    parser.add_argument("--with-tools", action="store_true")
     options = parser.parse_args()
     work = OUT / options.system
     write_icons(work / "icon", "game", game_icon.pixel)
-    build_game(options.system, work, options.jobs)
+    build_game(options.system, work, options.jobs, TOOLS if options.with_tools else [])
     pack_game(options.system, work)
 
 
