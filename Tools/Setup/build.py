@@ -52,6 +52,7 @@ def build_program():
 def try_program():
     """Without the folders of this computer, so that nothing is found by luck"""
     few = {name: value for name, value in os.environ.items() if name.upper() in ("SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE")}
+    run(sys.executable, HERE / "start.py", "--selftest", env=few, timeout=120)  # first from here: the program for Windows cannot say what is wrong
     run(OUT / "program" / START, "--selftest", env=few, timeout=120)
 
 
