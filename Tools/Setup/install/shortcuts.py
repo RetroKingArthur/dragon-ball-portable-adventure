@@ -38,7 +38,8 @@ def remove(places):
 
 
 def _windows_link(file, game):
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", LINK], check=True, timeout=60, capture_output=True,
+    powershell = os.path.join(os.environ["SYSTEMROOT"], r"System32\WindowsPowerShell\v1.0\powershell.exe")
+    subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", LINK], check=True, timeout=60, capture_output=True,
                    env={**os.environ, "LINK_FILE": str(file), "LINK_TO": str(game)}, creationflags=subprocess.CREATE_NO_WINDOW)
     if not file.is_file():
         raise FileNotFoundError(file)
