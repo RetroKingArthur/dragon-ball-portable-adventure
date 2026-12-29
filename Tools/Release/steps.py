@@ -46,6 +46,19 @@ def _show_sum(file):
     print(f"{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}")
 
 
+def _first_that_works(*ways):
+    for number, commands in enumerate(ways, 1):
+        try:
+            for words in commands:
+                run("hdiutil", *words, timeout=180, stdin=subprocess.DEVNULL)
+            return
+        except subprocess.SubprocessError as error:
+            print(error, flush=True)
+            if number == len(ways):
+                raise
+            time.sleep(5)
+
+
 def pack_disk(image, title, parts):
     """For a Mac: a disk that opens with a click, with the program in it"""
     with tempfile.TemporaryDirectory(prefix="disk-") as folder:
@@ -55,13 +68,12 @@ def pack_disk(image, title, parts):
                 shutil.copytree(part, disk / name, symlinks=True)
             else:
                 shutil.copy2(part, disk / name)
-        command = ["hdiutil", "create", "-ov", "-volname", title, "-fs", "HFS+", "-format", "UDZO", "-uid", "0", "-gid", "0", "-srcfolder", disk, image]
-        for attempts_left in (2, 1, 0):  # "Resource busy" happens when the system still looks at the disk
-            try:
-                run(*command)
-                break
-            except subprocess.CalledProcessError:
-                if attempts_left == 0:
-                    raise
-                time.sleep(5)
+        plain = disk.with_name(disk.name + "-plain.dmg")
+        # Not with -uid 0 and -gid 0: with them it never came to an end on GitHub's Macs
+        at_once = [["create", "-ov", "-volname", title, "-fs", "HFS+", "-format", "UDZO", "-srcfolder", disk, image]]
+        in_two_steps = [["makehybrid", "-ov", "-hfs", "-hfs-volume-name", title, "-o", plain, disk], ["convert", plain, "-ov", "-format", "UDZO", "-o", image]]
+        try:
+            _first_that_works(at_once, at_once, in_two_steps)  # twice: "Resource busy" happens when the system still looks at the disk
+        finally:
+            plain.unlink(missing_ok=True)
     _show_sum(image)
