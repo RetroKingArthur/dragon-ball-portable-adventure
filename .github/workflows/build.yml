@@ -17,6 +17,11 @@ permissions:
 env:
   PSPDEV_URL: https://github.com/pspdev/pspdev/releases/download/v20261203/pspdev-ubuntu-latest-x86_64.tar.gz
   PSPDEV_SHA256: 31a0ce300f9d8551fb0687a6272459216015dbdfabc2ecbfddb1ac4ce1e7d6b0
+  # ccache compiles only what has changed since the last build
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  CCACHE_COMPILERCHECK: content
+  CCACHE_MAXSIZE: 300M
 
 jobs:
   computer:
@@ -42,17 +47,29 @@ jobs:
       - name: Tools
         run: |
           pip install pyinstaller "setuptools<81" ninja
-          if [ "$RUNNER_OS" = Linux ]; then
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Windows ]; then
+            command -v ccache || choco install ccache -y --no-progress
+          elif [ "$RUNNER_OS" = macOS ]; then
+            command -v ccache || brew install --quiet ccache
+          else
             sudo apt-get update -q
-            sudo apt-get install -qy libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            sudo apt-get install -qy ccache libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
               libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libgles-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
           fi
       - uses: actions/download-artifact@v8
         with:
           name: part-psp
           path: build/release
+      - name: Compiled files of the last build
+        if: github.event_name == 'push' || github.event_name == 'pull_request'  # a release is built from nothing
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ matrix.name }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.name }}-
       - name: Game and setup, which installs, starts, updates and removes the game in a folder of its own
-        run: python Tools/Setup/build.py
+        run: python Tools/Setup/build.py && ccache --show-stats
       - name: The disk opens
         if: matrix.name == 'macos'
         run: |
@@ -82,15 +99,23 @@ jobs:
       - uses: actions/checkout@v7
       - name: PSPSDK
         run: |
-          sudo apt-get install -qy ninja-build
+          sudo apt-get install -qy ninja-build ccache
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           curl -fsSL --retry 3 -o pspdev.tar.gz "$PSPDEV_URL"
           echo "$PSPDEV_SHA256  pspdev.tar.gz" | sha256sum --check
           mkdir -p "$HOME/sdk" && tar xzf pspdev.tar.gz -C "$HOME/sdk"
           folder=$(dirname "$(dirname "$(find "$HOME/sdk" -path '*/bin/psp-gcc' | head -1)")")
           echo "PSPDEV=$folder" >> "$GITHUB_ENV"
           echo "$folder/bin" >> "$GITHUB_PATH"
+      - name: Compiled files of the last build
+        if: github.event_name == 'push' || github.event_name == 'pull_request'  # a release is built from nothing
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-psp-${{ github.sha }}
+          restore-keys: ccache-psp-
       - name: Game
-        run: python3 Tools/Release/build.py --for psp
+        run: python3 Tools/Release/build.py --for psp && ccache --show-stats
       - uses: actions/upload-artifact@v7
         with:
           name: part-psp
